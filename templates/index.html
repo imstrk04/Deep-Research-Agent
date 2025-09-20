@@ -1,0 +1,642 @@
+<!-- file: templates/index.html -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deep Researcher Agent</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 30px;
+            border-radius: 20px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            color: white;
+            font-size: 2.5rem;
+            font-weight: 700;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        }
+
+        .header p {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+        }
+
+        .status-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 16px;
+            border-radius: 50px;
+            font-size: 0.9rem;
+            color: white;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+
+        .status-online { background-color: #4ade80; }
+        .status-offline { background-color: #f87171; }
+        .status-fallback { background-color: #fbbf24; }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+            flex: 1;
+            align-items: start;
+        }
+
+        .chat-container {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 0;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            height: 70vh;
+        }
+
+        .chat-header {
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            padding: 20px;
+            font-weight: 600;
+            font-size: 1.1rem;
+        }
+
+        .chat-messages {
+            flex: 1;
+            overflow-y: auto;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .message {
+            max-width: 80%;
+            padding: 15px 20px;
+            border-radius: 18px;
+            position: relative;
+            animation: slideIn 0.3s ease-out;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message.user {
+            align-self: flex-end;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border-bottom-right-radius: 5px;
+        }
+
+        .message.assistant {
+            align-self: flex-start;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-bottom-left-radius: 5px;
+        }
+
+        .message.assistant .answer-content {
+            line-height: 1.6;
+        }
+
+        .message.assistant h2 {
+            color: #1e293b;
+            margin-bottom: 10px;
+            font-size: 1.2rem;
+        }
+
+        .message.assistant h3 {
+            color: #475569;
+            margin: 15px 0 8px 0;
+            font-size: 1rem;
+        }
+
+        .message.assistant strong {
+            color: #1e293b;
+        }
+
+        .typing-indicator {
+            align-self: flex-start;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 18px;
+            border-bottom-left-radius: 5px;
+            padding: 15px 20px;
+            display: none;
+        }
+
+        .typing-dots {
+            display: flex;
+            gap: 4px;
+        }
+
+        .typing-dots span {
+            width: 8px;
+            height: 8px;
+            background: #6366f1;
+            border-radius: 50%;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-dots span:nth-child(2) { animation-delay: 0.2s; }
+        .typing-dots span:nth-child(3) { animation-delay: 0.4s; }
+
+        @keyframes typing {
+            0%, 60%, 100% { transform: translateY(0); }
+            30% { transform: translateY(-10px); }
+        }
+
+        .input-container {
+            padding: 20px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            align-items: flex-end;
+        }
+
+        .input-field {
+            flex: 1;
+            padding: 12px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 25px;
+            font-size: 1rem;
+            resize: none;
+            min-height: 44px;
+            max-height: 120px;
+            font-family: inherit;
+            transition: all 0.3s ease;
+        }
+
+        .input-field:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.1);
+        }
+
+        .send-button {
+            padding: 12px 20px;
+            background: linear-gradient(135deg, #6366f1, #8b5cf6);
+            color: white;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            min-width: 80px;
+        }
+
+        .send-button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.4);
+        }
+
+        .send-button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .sidebar {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .panel h3 {
+            color: #1e293b;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .example-question {
+            display: block;
+            width: 100%;
+            text-align: left;
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+            color: #475569;
+        }
+
+        .example-question:hover {
+            background: #6366f1;
+            color: white;
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3);
+        }
+
+        .system-info {
+            font-size: 0.85rem;
+            color: #64748b;
+        }
+
+        .system-info div {
+            margin-bottom: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .system-info .label {
+            font-weight: 500;
+        }
+
+        .system-info .value {
+            color: #1e293b;
+            font-family: 'Courier New', monospace;
+            font-size: 0.8rem;
+        }
+
+        .error-message {
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+
+        .success-message {
+            background: #dcfce7;
+            border: 1px solid #bbf7d0;
+            color: #16a34a;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+        }
+
+        /* Mobile responsive */
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                gap: 20px;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .message {
+                max-width: 90%;
+            }
+            
+            .chat-container {
+                height: 60vh;
+            }
+        }
+
+        /* Dark scrollbars */
+        .chat-messages::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .chat-messages::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 3px;
+        }
+
+        .chat-messages::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Deep Researcher Agent</h1>
+            <p>AI-powered research assistant with local knowledge base</p>
+            <div id="systemStatus" class="status-indicator">
+                <div class="status-dot status-offline"></div>
+                <span>Initializing...</span>
+            </div>
+        </div>
+
+        <div class="main-content">
+            <div class="chat-container">
+                <div class="chat-header">
+                    💬 Research Chat
+                </div>
+                <div class="chat-messages" id="chatMessages">
+                    <div class="message assistant">
+                        <div class="answer-content">
+                            <strong>Welcome to Deep Researcher Agent!</strong><br>
+                            I can help you research and analyze information from the knowledge base. 
+                            Ask me anything about AI, machine learning, or deep learning history!
+                            <br><br>
+                            Try clicking on the example questions in the sidebar, or type your own question below.
+                        </div>
+                    </div>
+                </div>
+                <div class="typing-indicator" id="typingIndicator">
+                    <div class="typing-dots">
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </div>
+                </div>
+                <div class="input-container">
+                    <div class="input-group">
+                        <textarea 
+                            id="questionInput" 
+                            class="input-field" 
+                            placeholder="Ask me about AI, ML, or Deep Learning..."
+                            rows="1"
+                        ></textarea>
+                        <button id="sendButton" class="send-button">Send</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="sidebar">
+                <div class="panel">
+                    <h3>💡 Example Questions</h3>
+                    <div id="exampleQuestions">
+                        <!-- Questions loaded via JavaScript -->
+                    </div>
+                </div>
+
+                <div class="panel">
+                    <h3>⚙️ System Status</h3>
+                    <div class="system-info" id="systemInfo">
+                        <div><span class="label">Status:</span> <span class="value" id="agentStatus">Loading...</span></div>
+                        <div><span class="label">Model:</span> <span class="value" id="modelName">-</span></div>
+                        <div><span class="label">Mode:</span> <span class="value" id="operationMode">-</span></div>
+                        <div><span class="label">Updated:</span> <span class="value" id="lastUpdated">-</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class DeepResearcherUI {
+            constructor() {
+                this.chatMessages = document.getElementById('chatMessages');
+                this.questionInput = document.getElementById('questionInput');
+                this.sendButton = document.getElementById('sendButton');
+                this.typingIndicator = document.getElementById('typingIndicator');
+                this.systemStatus = document.getElementById('systemStatus');
+                this.isLoading = false;
+                
+                this.init();
+            }
+
+            init() {
+                this.setupEventListeners();
+                this.loadSystemStatus();
+                this.loadExampleQuestions();
+                
+                // Auto-resize textarea
+                this.questionInput.addEventListener('input', this.autoResizeTextarea.bind(this));
+            }
+
+            setupEventListeners() {
+                this.sendButton.addEventListener('click', () => this.sendQuestion());
+                
+                this.questionInput.addEventListener('keypress', (e) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                        e.preventDefault();
+                        this.sendQuestion();
+                    }
+                });
+            }
+
+            autoResizeTextarea() {
+                const textarea = this.questionInput;
+                textarea.style.height = 'auto';
+                textarea.style.height = Math.min(textarea.scrollHeight, 120) + 'px';
+            }
+
+            async loadSystemStatus() {
+                try {
+                    const response = await fetch('/api/status');
+                    const status = await response.json();
+                    this.updateSystemStatus(status);
+                } catch (error) {
+                    console.error('Failed to load system status:', error);
+                    this.updateSystemStatus({
+                        initialized: false,
+                        error_message: 'Failed to connect to server'
+                    });
+                }
+            }
+
+            updateSystemStatus(status) {
+                const statusElement = this.systemStatus.querySelector('span');
+                const statusDot = this.systemStatus.querySelector('.status-dot');
+                
+                // Update main status indicator
+                if (status.initialized) {
+                    statusElement.textContent = status.fallback_mode ? 'Ready (Fallback)' : 'Ready';
+                    statusDot.className = 'status-dot ' + (status.fallback_mode ? 'status-fallback' : 'status-online');
+                } else {
+                    statusElement.textContent = 'Offline';
+                    statusDot.className = 'status-dot status-offline';
+                }
+
+                // Update detailed system info
+                document.getElementById('agentStatus').textContent = status.initialized ? 'Online' : 'Offline';
+                document.getElementById('modelName').textContent = status.model_used || 'None';
+                document.getElementById('operationMode').textContent = status.fallback_mode ? 'Fallback' : 'Full AI';
+                document.getElementById('lastUpdated').textContent = status.last_updated || 'Never';
+
+                // Show error if exists
+                if (status.error_message) {
+                    this.addMessage('assistant', `
+                        <div class="error-message">
+                            <strong>⚠️ System Warning:</strong><br>
+                            ${status.error_message}
+                        </div>
+                    `);
+                }
+            }
+
+            async loadExampleQuestions() {
+                try {
+                    const response = await fetch('/api/examples');
+                    const examples = await response.json();
+                    const container = document.getElementById('exampleQuestions');
+                    
+                    container.innerHTML = examples.map(question => 
+                        `<button class="example-question" onclick="ui.setQuestion('${question.replace(/'/g, "\\'")}')">${question}</button>`
+                    ).join('');
+                } catch (error) {
+                    console.error('Failed to load examples:', error);
+                }
+            }
+
+            setQuestion(question) {
+                this.questionInput.value = question;
+                this.questionInput.focus();
+                this.autoResizeTextarea();
+            }
+
+            async sendQuestion() {
+                const question = this.questionInput.value.trim();
+                if (!question || this.isLoading) return;
+
+                // Add user message
+                this.addMessage('user', question);
+                this.questionInput.value = '';
+                this.questionInput.style.height = 'auto';
+
+                // Show loading state
+                this.setLoading(true);
+
+                try {
+                    const response = await fetch('/api/query', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ question })
+                    });
+
+                    const result = await response.json();
+                    
+                    if (result.success) {
+                        this.addMessage('assistant', this.formatAnswer(result.answer));
+                    } else {
+                        this.addMessage('assistant', `
+                            <div class="error-message">
+                                <strong>❌ Error:</strong><br>
+                                ${result.error}
+                            </div>
+                        `);
+                    }
+                } catch (error) {
+                    console.error('Query failed:', error);
+                    this.addMessage('assistant', `
+                        <div class="error-message">
+                            <strong>🔌 Connection Error:</strong><br>
+                            Failed to connect to the research agent. Please check if the server is running.
+                        </div>
+                    `);
+                } finally {
+                    this.setLoading(false);
+                }
+            }
+
+            formatAnswer(answer) {
+                // Convert markdown-style formatting to HTML
+                return answer
+                    .replace(/### (.*)/g, '<h3>$1</h3>')
+                    .replace(/## (.*)/g, '<h2>$1</h2>')
+                    .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/\n/g, '<br>');
+            }
+
+            addMessage(type, content) {
+                const messageDiv = document.createElement('div');
+                messageDiv.className = `message ${type}`;
+                
+                if (type === 'assistant') {
+                    messageDiv.innerHTML = `<div class="answer-content">${content}</div>`;
+                } else {
+                    messageDiv.textContent = content;
+                }
+
+                this.chatMessages.appendChild(messageDiv);
+                this.scrollToBottom();
+            }
+
+            setLoading(loading) {
+                this.isLoading = loading;
+                this.sendButton.disabled = loading;
+                this.sendButton.textContent = loading ? '...' : 'Send';
+                this.typingIndicator.style.display = loading ? 'block' : 'none';
+                
+                if (loading) {
+                    this.scrollToBottom();
+                }
+            }
+
+            scrollToBottom() {
+                setTimeout(() => {
+                    this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
+                }, 100);
+            }
+        }
+
+        // Initialize the UI when page loads
+        let ui;
+        document.addEventListener('DOMContentLoaded', () => {
+            ui = new DeepResearcherUI();
+        });
+    </script>
+</body>
+</html>
